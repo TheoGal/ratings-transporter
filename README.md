@@ -21,7 +21,7 @@ between two servers of the same kind. Windows.
 1. Download [RatingsTransporter.exe](https://github.com/TheoGal/ratings-transporter/releases/latest/download/RatingsTransporter.exe) from the [latest release](https://github.com/TheoGal/ratings-transporter/releases/latest).
 2. **Servers**: add your servers. For Plex, press **Sign in with Plex**.
 3. **Extract**: choose a server and a folder, and save its ratings to a file.
-4. **Load**: choose the file, the other server and the same folder there. **Preview** shows every change, **Apply** makes them.
+4. **Load**: the file you just extracted is already there, or choose another one. Choose the other server and the same folder there. **Preview** shows every change, **Apply** makes them.
 
 ## Good to know
 
@@ -54,7 +54,7 @@ Navidrome σε Plex, ή ανάμεσα σε δύο ίδιους. Για Windows.
 1. Κατεβάστε το [RatingsTransporter.exe](https://github.com/TheoGal/ratings-transporter/releases/latest/download/RatingsTransporter.exe) από την [τελευταία έκδοση](https://github.com/TheoGal/ratings-transporter/releases/latest).
 2. **Server**: προσθέστε τους server σας. Για το Plex πατήστε **Σύνδεση με Plex**.
 3. **Εξαγωγή**: επιλέξτε server και φάκελο και αποθηκεύστε τις βαθμολογίες σε αρχείο.
-4. **Φόρτωση**: επιλέξτε το αρχείο, τον άλλο server και τον ίδιο φάκελο εκεί. Η **Προεπισκόπηση** δείχνει κάθε αλλαγή και η **Εφαρμογή** τις κάνει.
+4. **Φόρτωση**: το αρχείο που μόλις εξαγάγατε είναι ήδη εκεί, ή επιλέξτε άλλο. Επιλέξτε τον άλλο server και τον ίδιο φάκελο εκεί. Η **Προεπισκόπηση** δείχνει κάθε αλλαγή και η **Εφαρμογή** τις κάνει.
 
 ### Καλό να ξέρετε
 

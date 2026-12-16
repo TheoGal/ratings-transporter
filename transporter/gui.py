@@ -304,9 +304,12 @@ class App:
         ttk.Label(self.bar, text=t("results.show")).pack(side="left")
         self.cb_filter = self._combo(self.bar, [], -1, self._filter_changed, 22)
         self.cb_filter.pack(side="left", padx=px(6, 12))
-        for key, on in (("btn.tick", True), ("btn.untick", False)):
-            ttk.Button(self.bar, text=t(key), style="Bar.TButton",
-                       command=lambda on=on: self._tick_shown(on)).pack(side="left", padx=px(0, 8))
+        self.b_tick = ttk.Button(self.bar, text=t("btn.tick"), style="Bar.TButton",
+                                 command=lambda: self._tick_shown(True))
+        self.b_untick = ttk.Button(self.bar, text=t("btn.untick"), style="Bar.TButton",
+                                   command=lambda: self._tick_shown(False))
+        for b in (self.b_tick, self.b_untick):
+            b.pack(side="left", padx=px(0, 8))
         self.box_tracks, self.ttree = self._tree(f, (
             ("track", "col.track", 250, "w", False), ("rating", "col.rating", 70, "w", False),
             ("folder", "col.folder", 200, "w", False), ("artist", "col.artist", 130, "w", False),
@@ -473,6 +476,9 @@ class App:
         current = self.plans.get(self._tab())
         ticked = sum(r.ticked for r in current.rows) if current else 0
         self.b_apply.configure(state="normal" if ticked and not self.busy else "disabled")
+        can = {r.ticked for r in self._shown(current) if self._can_tick(r)} if current and not self.busy else ()
+        self.b_tick.configure(state="normal" if False in can else "disabled")
+        self.b_untick.configure(state="normal" if True in can else "disabled")
         self.v_counts.set(t("counts.ticked", n=ticked) if current else "")
 
     def _tab(self) -> str:
@@ -650,6 +656,7 @@ class App:
         def done(result):
             p.tracks, rf = result
             self._fill_folders("extract")
+            self._open_file(path)  # ready in the Load tab
             self._say("state.saved", tracks=len(rf.entries), rated=rf.rated, file=os.path.normpath(path))
 
         self._run(work, done)
@@ -926,6 +933,7 @@ class App:
         current.filter = self.filters[max(0, self.cb_filter.current())]
         self._stop_filling()
         self._fill_plan(current)
+        self._buttons()
 
     def _can_tick(self, r) -> bool:
         return r.status in plan.CHANGES and r.result != "done"

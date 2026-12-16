@@ -75,13 +75,22 @@ def test_extract_load_retry_undo(window, monkeypatch, tmp_path):
     app._extract()
     w.wait()
     app.notebook.select(2)
-    app._open_file(path)
+    assert app.file_name == "T.json" and len(app.file.entries) == 3  # opened by the extraction
     w.choose("load", 0, None)
     assert app.pick["load"].folder == ("D:/Music", "T")  # found by itself
     assert on(app.b_preview) and not on(app.b_apply)
     app._preview()
     w.wait()
     assert not pf.puts and on(app.b_apply)
+    assert on(app.b_untick) and not on(app.b_tick)
+    app._tick_shown(False)
+    assert on(app.b_tick) and not on(app.b_untick) and not on(app.b_apply)
+    app._tick_shown(True)
+    app.cb_filter.current(app.filters.index("clear"))
+    app._filter_changed()
+    app._tick_shown(False)
+    assert on(app.b_tick) and not on(app.b_untick) and on(app.b_apply)  # the other rows are still ticked
+    app._tick_shown(True)
     app._options_changed()  # an old preview must not be applicable
     assert not on(app.b_apply)
     app._preview()
@@ -94,6 +103,7 @@ def test_extract_load_retry_undo(window, monkeypatch, tmp_path):
     app._apply()
     w.wait()
     assert ratings(pf) == {"1.mp3": 2, "2.mp3": 10, "3.mp3": None} and not on(app.b_apply)
+    assert not on(app.b_tick) and not on(app.b_untick)
     assert len(w.asked) == 2 and not w.shown
 
     app.notebook.select(3)
