@@ -16,13 +16,13 @@ PALETTES = {
         "ok": "#1d8a45", "info": "#1f6fb2", "error": "#c4302b", "dim": "#737a94",
     },
     "dark": {
-        "bg": "#181c3a", "surface": "#20254b", "field": "#141834", "border": "#3d4580",
-        "border_strong": "#5862a6", "text": "#e7e9f7", "muted": "#a2a8cf", "heading": "#2a3060",
-        "button": "#2c3264", "button_hover": "#363d76", "button_press": "#414989",
-        "accent": "#ffc44d", "accent_hover": "#ffd27a", "accent_text": "#161a33",
-        "select": "#3a4490", "select_text": "#ffffff", "stripe": "#1c2146", "trough": "#11152e",
-        "tab": "#262b57", "disabled": "#6a71a0", "check": "#ffc44d",
-        "ok": "#62d394", "info": "#7cbcff", "error": "#ff8080", "dim": "#8d94bd",
+        "bg": "#1e1e1e", "surface": "#282828", "field": "#191919", "border": "#484848",
+        "border_strong": "#6a6a6a", "text": "#ececec", "muted": "#b0b0b0", "heading": "#333333",
+        "button": "#383838", "button_hover": "#444444", "button_press": "#505050",
+        "accent": "#ffc44d", "accent_hover": "#ffd27a", "accent_text": "#1e1e1e",
+        "select": "#4f4f4f", "select_text": "#ffffff", "stripe": "#212121", "trough": "#151515",
+        "tab": "#303030", "disabled": "#7a7a7a", "check": "#ffc44d",
+        "ok": "#62d394", "info": "#7cbcff", "error": "#ff8080", "dim": "#989898",
     },
 }
 
