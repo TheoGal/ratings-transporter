@@ -18,9 +18,9 @@ from tkinter import filedialog, font as tkfont, messagebox, ttk
 from . import APP_NAME, plan, ratingsfile, store, theme
 from .apply import apply_rows
 from .dialog import ServerDialog
-from .i18n import LANGUAGES, error_text, set_language, t
 from .model import AppError, Folder, Track, under
 from .servers import Cancelled, open_server
+from .texts import error_text, t
 from .theme import px
 
 THEME_KEYS = ["light", "dark"]
@@ -75,7 +75,6 @@ class App:
         self.root = root
         self.s = store.Settings.load()
         self.s.save()  # keeps the id Plex knows this copy by
-        set_language(self.s.language)
         self.servers = store.load_servers()
         self.calls: queue.Queue = queue.Queue()
         self.stop = threading.Event()
@@ -125,12 +124,6 @@ class App:
                                     THEME_KEYS.index(self.s.theme) if self.s.theme in THEME_KEYS else 0,
                                     self._switch_theme, 9)
         self.cb_theme.grid(row=0, column=2)
-        ttk.Label(top, text=t("top.language")).grid(row=0, column=3, padx=px(16, 6))
-        codes = [c for c, _ in LANGUAGES]
-        self.cb_lang = self._combo(top, [n for _, n in LANGUAGES],
-                                   codes.index(self.s.language) if self.s.language in codes else 0,
-                                   self._switch_language, 9)
-        self.cb_lang.grid(row=0, column=4)
 
         body = ttk.Frame(root)
         body.grid(row=1, column=0, sticky="nsew", padx=px(14), pady=px(6))
@@ -370,7 +363,7 @@ class App:
         self._tip_cell = None
         return f
 
-    # -------------------------------------------------------- looks, language
+    # --------------------------------------------------------------- looks
 
     def _colors(self):
         p = self.palette
@@ -388,26 +381,7 @@ class App:
         self._colors()
         self._save_settings()
 
-    def _switch_language(self):
-        code = LANGUAGES[max(0, self.cb_lang.current())][0]
-        if code == self.s.language:
-            return
-        self.s.language = code
-        set_language(code)
-        tab, progress = self.notebook.index("current"), (self.progress["value"], self.progress["maximum"])
-        self._stop_filling()
-        for child in self.root.winfo_children():
-            child.destroy()
-        self._build()
-        self._fit_window()
-        self.progress.configure(value=progress[0], maximum=progress[1])
-        for key in self.pick:
-            self._fill_folders(key)
-        self.notebook.select(tab)
-        self._show_results()
-        self._save_settings()
-
-    def _fit_window(self, saved: str | None = None):
+    def _fit_window(self, saved: str):
         """The minimum size is what the content needs; the window never starts larger than the screen."""
         root = self.root
         root.update_idletasks()
@@ -415,10 +389,6 @@ class App:
         # The buttons over the preview are hidden at first, but must fit when they appear.
         least = max(px(980), self.notebook.winfo_reqwidth() + self.bar.winfo_reqwidth() + px(42))
         root.minsize(least, need)
-        if saved is None:
-            if root.winfo_height() < need:
-                root.geometry(f"{max(root.winfo_width(), least)}x{need}")
-            return
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight() - px(90)  # title bar and taskbar
         m = re.match(r"(\d+)x(\d+)\+(-?\d+)\+(-?\d+)$", saved)
         w, h = (int(m[1]), int(m[2])) if m else px(1200, 680)

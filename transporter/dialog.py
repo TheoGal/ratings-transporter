@@ -9,9 +9,9 @@ from dataclasses import replace
 from tkinter import messagebox, ttk
 
 from . import APP_NAME, plexlogin
-from .i18n import error_text, t
 from .servers import Cancelled, Plex, open_server
 from .store import Server
+from .texts import error_text, t
 from .theme import px
 
 TYPES = [("plex", "Plex"), ("navidrome", "Navidrome")]

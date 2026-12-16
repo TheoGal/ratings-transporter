@@ -5,7 +5,7 @@
 <h1 align="center">Ratings Transporter</h1>
 
 <p align="center">
-  <img src="assets/screenshot-en.png" alt="Ratings Transporter screenshot">
+  <img src="assets/screenshot.png" alt="Ratings Transporter screenshot">
 </p>
 
 > Vibe-coded: this app was written with AI (Claude), tested and directed by me.

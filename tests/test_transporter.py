@@ -112,8 +112,8 @@ def test_one_plex_track_with_two_files(tmp_path):
 
 
 def test_case_and_accents(tmp_path):
-    _, p = plex([song("D:\\Music\\Μάνος\\Τα Ζάρια.mp3", 8), song("D:\\Music\\Café.mp3", 6)])
-    nf, n = navi([song("μάνος/Τα ζάρια.mp3"), song("Cafe\u0301.mp3"), song("gone.mp3", 5, missing=True)])
+    _, p = plex([song("D:\\Music\\Élan\\Über Ångström.mp3", 8), song("D:\\Music\\Café.mp3", 6)])
+    nf, n = navi([song("élan/über ångström.mp3"), song("Cafe\u0301.mp3"), song("gone.mp3", 5, missing=True)])
     rows = carry(p, ("D:/Music",), n, ("Music Library",), tmp_path)
     assert sorted(r.status for r in rows.values()) == ["new", "new"]
     two = [song("A.mp3"), song("a.mp3")]

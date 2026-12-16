@@ -104,7 +104,6 @@ def save_servers(servers: list[Server]) -> None:
 @dataclass
 class Settings:
     theme: str = "light"
-    language: str = "en"
     geometry: str = ""
     overwrite: bool = True
     copy_zero: bool = True

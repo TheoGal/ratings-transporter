@@ -175,13 +175,11 @@ def test_add_plex_by_signing_in(window, monkeypatch):
     assert s.secret == "tok"
 
 
-def test_languages_and_themes(window):
+def test_themes(window):
     nf = FakeNavidrome([song("T/1.mp3", 3)])
     w = window([Server("navidrome", "N", [nf.url], "ted", "pw")])
     w.choose("extract", 0, ("Music Library", "T"))
     for i in (1, 0):
-        w.app.cb_lang.current(i)
-        w.app._switch_language()
         w.app.cb_theme.current(i)
         w.app._switch_theme()
         w.wait()

@@ -32,7 +32,7 @@ class Row:
     old: float | None = None  # now on the target
     new: float | None = None  # after applying
     track_id: str = ""
-    note: str = ""  # i18n key
+    note: str = ""  # key of texts.py
     ticked: bool = False
     result: str = ""  # "", "done" or "failed"
     error: Exception | None = None

@@ -12,7 +12,7 @@ Folder = tuple
 
 
 class AppError(Exception):
-    """An error with a text the user can read. `key` is an i18n key."""
+    """An error with a text the user can read. `key` is a key of texts.py."""
 
     def __init__(self, key: str, **kw):
         super().__init__(key)
