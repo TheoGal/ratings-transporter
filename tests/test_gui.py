@@ -1,5 +1,7 @@
 """Drives the real window against the local servers. Skipped where there is no screen."""
 
+import gc
+import sys
 import threading
 import time
 import tkinter as tk
@@ -12,12 +14,27 @@ from transporter import dialog, gui, plexlogin, store, theme
 from transporter.store import Server
 
 
+# Tk must be cleaned up by the thread that made it. The app has one window until it exits, but these
+# tests open several, so closed ones are kept and garbage is only collected here, not in other threads.
+ROOTS = []
+
+
+def open_root():
+    for attempt in range(5):
+        try:
+            return tk.Tk()
+        except tk.TclError as e:
+            error = e
+            if sys.platform != "win32":
+                pytest.skip("no screen")
+            time.sleep(0.5)  # Windows sometimes fails to read Tcl's own files at once
+    raise error
+
+
 class Window:
     def __init__(self, monkeypatch, servers):
-        try:
-            self.root = tk.Tk()
-        except tk.TclError:
-            pytest.skip("no screen")
+        self.root = open_root()
+        ROOTS.append(self.root)
         self.errors, self.asked, self.shown = [], [], []
         self.root.report_callback_exception = lambda *a: self.errors.append(a)
         monkeypatch.setattr(gui.messagebox, "askyesno", lambda *a, **k: (self.asked.append(a[1]), True)[1])
@@ -51,14 +68,20 @@ class Window:
 @pytest.fixture
 def window(monkeypatch):
     opened = []
+    gc.collect()
+    gc.disable()
 
     def make(servers):
         opened.append(Window(monkeypatch, servers))
         return opened[-1]
 
     yield make
-    for w in opened:
-        w.close()
+    try:
+        for w in opened:
+            w.close()
+    finally:
+        gc.collect()
+        gc.enable()
 
 
 def on(button):
