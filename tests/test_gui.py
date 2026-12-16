@@ -186,3 +186,20 @@ def test_languages_and_themes(window):
         w.app._switch_theme()
         w.wait()
         assert w.app.pick["extract"].folder == ("Music Library", "T") and len(w.app.ttree.get_children()) == 1
+
+
+def test_short_window(window):
+    nf = FakeNavidrome([song("T/1.mp3", 3)])
+    w = window([Server("navidrome", "N", [nf.url], "ted", "pw")])
+    app = w.app
+    app.notebook.select(2)
+    width, least = w.root.minsize()
+    tree = app.pick["load"].tree
+    for height, scrolls in ((theme.px(700), False), (least, True), (theme.px(700), False)):
+        w.root.geometry(f"{width}x{height}")
+        w.wait(lambda: w.root.winfo_height() == height)
+        w.wait()
+        assert (app.canvas.yview() != (0.0, 1.0)) == scrolls
+        assert app.b_preview.winfo_rooty() + app.b_preview.winfo_height() < app.b_apply.winfo_rooty()
+        assert (app.canvas.winfo_width() == app.canvas.master.winfo_width()) != scrolls
+        assert tree.master.winfo_width() == app.canvas.winfo_width()

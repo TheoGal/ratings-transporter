@@ -100,6 +100,8 @@ class App:
             except tk.TclError:
                 pass
         self.palette = theme.apply(root, self.s.theme)
+        # The wheel would silently change the server or an option while scrolling over it.
+        root.unbind_class("TCombobox", "<MouseWheel>")
         self._build()
         self._fit_window(self.s.geometry)
         self.notebook.select(1 if self.servers else 0)
@@ -176,7 +178,7 @@ class App:
         cb.bind("<<ComboboxSelected>>", lambda e: on_change())
         return cb
 
-    def _tree(self, parent, columns, show="headings", height=5, sideways=False):
+    def _tree(self, parent, columns, show="headings", height=3, sideways=False):
         """A table with scrollbars, in a frame. columns: (id, heading key, width, anchor, stretch)."""
         f = ttk.Frame(parent)
         f.columnconfigure(0, weight=1)
@@ -241,12 +243,51 @@ class App:
     def _extract_tab(self, f):
         f.columnconfigure(0, weight=1)
         f.rowconfigure(1, weight=1)
-        self._picker(f, "extract", 0, "pick.server", 8).grid(row=1, column=0, sticky="nsew", pady=px(10, 8))
+        self._picker(f, "extract", 0, "pick.server", 3).grid(row=1, column=0, sticky="nsew", pady=px(10, 8))
         ttk.Label(f, textvariable=self.v_selected, style="Muted.TLabel").grid(row=2, column=0, sticky="w")
         self.b_extract = self._button(f, "extract.button", self._extract, True)
         self.b_extract.grid(row=3, column=0, sticky="w", pady=px(8, 0))
 
-    def _load_tab(self, f):
+    def _scrollable(self, parent) -> ttk.Frame:
+        """A frame that fills its place, and scrolls when that is too short for its content."""
+        outer = ttk.Frame(parent, style="Surface.TFrame", width=1, height=px(190))
+        outer.grid_propagate(False)  # otherwise the hidden scrollbar's place stays empty
+        outer.columnconfigure(0, weight=1)
+        outer.rowconfigure(0, weight=1)
+        outer.grid(row=0, column=0, sticky="nsew")
+        canvas = self.canvas = tk.Canvas(outer, width=1, height=1, highlightthickness=0, borderwidth=0)
+        canvas.grid(row=0, column=0, sticky="nsew")
+        bar = ttk.Scrollbar(outer, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=bar.set)
+        inner = ttk.Frame(canvas, style="Surface.TFrame")
+        item = canvas.create_window(0, 0, window=inner, anchor="nw")
+
+        def fit(_event=None):
+            need, have = inner.winfo_reqheight(), canvas.winfo_height()
+            canvas.itemconfigure(item, width=canvas.winfo_width(), height=max(need, have))
+            canvas.configure(scrollregion=(0, 0, 1, max(need, have)))
+            if need > have > 1:
+                bar.grid(row=0, column=1, sticky="ns", padx=px(6, 0))
+            else:
+                bar.grid_remove()
+                canvas.yview_moveto(0)
+
+        def wheel(event):
+            # The folder list scrolls by itself.
+            if bar.winfo_ismapped() and event.widget is not self.pick["load"].tree:
+                canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+
+        canvas.configure(yscrollincrement=px(40))
+        canvas.bind("<Configure>", fit)
+        self.fit_load = fit
+        outer.bind("<Enter>", lambda e: canvas.bind_all("<MouseWheel>", wheel))
+        outer.bind("<Leave>", lambda e: canvas.unbind_all("<MouseWheel>"))
+        return inner
+
+    def _load_tab(self, tab):
+        tab.columnconfigure(0, weight=1)
+        tab.rowconfigure(0, weight=1)
+        f = self._scrollable(tab)
         f.columnconfigure(0, weight=1)
         f.rowconfigure(4, weight=1)
         line = ttk.Frame(f, style="Surface.TFrame")
@@ -255,9 +296,10 @@ class App:
         ttk.Label(line, text=t("load.file"), style="Surface.TLabel").grid(row=0, column=0, padx=px(0, 8))
         ttk.Entry(line, textvariable=self.v_file, state="readonly").grid(row=0, column=1, sticky="ew")
         self._button(line, "load.browse", self._choose_file).grid(row=0, column=2, padx=px(8, 0))
-        ttk.Label(f, textvariable=self.v_info, style="Muted.TLabel", justify="left", wraplength=px(430)).grid(
-            row=1, column=0, sticky="w", pady=px(6, 8))
-        tree = self._picker(f, "load", 2, "pick.target", 5)
+        info = ttk.Label(f, textvariable=self.v_info, style="Muted.TLabel", justify="left", wraplength=px(410))
+        info.grid(row=1, column=0, sticky="w", pady=px(6, 8))
+        info.bind("<Configure>", self.fit_load)  # a long folder name takes more lines
+        tree = self._picker(f, "load", 2, "pick.target", 4)
         ttk.Label(f, text=t("load.folder"), style="Muted.TLabel").grid(row=3, column=0, sticky="w", pady=px(8, 4))
         tree.grid(row=4, column=0, sticky="nsew")
 
@@ -277,8 +319,8 @@ class App:
         self.cb_half = self._combo(half, [t("half.up"), t("half.down")], 0 if self.s.half_up else 1,
                                    self._options_changed, 24)
         self.cb_half.grid(row=0, column=1, sticky="ew")
-        self.b_preview = self._button(f, "load.preview", self._preview, True)
-        self.b_preview.grid(row=7, column=0, sticky="w", pady=px(10, 0))
+        self.b_preview = self._button(tab, "load.preview", self._preview, True)
+        self.b_preview.grid(row=1, column=0, sticky="w", pady=px(10, 0))
 
     def _undo_tab(self, f):
         f.columnconfigure(0, weight=1)
@@ -302,7 +344,7 @@ class App:
         self.bar = ttk.Frame(f)
         self.bar.grid(row=0, column=0, sticky="ew", pady=px(0, 6))
         ttk.Label(self.bar, text=t("results.show")).pack(side="left")
-        self.cb_filter = self._combo(self.bar, [], -1, self._filter_changed, 22)
+        self.cb_filter = self._combo(self.bar, [], -1, self._filter_changed, 17)
         self.cb_filter.pack(side="left", padx=px(6, 12))
         self.b_tick = ttk.Button(self.bar, text=t("btn.tick"), style="Bar.TButton",
                                  command=lambda: self._tick_shown(True))
@@ -332,6 +374,7 @@ class App:
 
     def _colors(self):
         p = self.palette
+        self.canvas.configure(background=p["surface"])
         ttk.Style(self.root).configure("Hint.TLabel", background=p["field"], foreground=p["muted"])
         for tree in self.trees:
             tree.tag_configure("odd", background=p["stripe"])
@@ -369,15 +412,17 @@ class App:
         root = self.root
         root.update_idletasks()
         need = root.winfo_reqheight()
-        root.minsize(px(980), need)
+        # The buttons over the preview are hidden at first, but must fit when they appear.
+        least = max(px(980), self.notebook.winfo_reqwidth() + self.bar.winfo_reqwidth() + px(42))
+        root.minsize(least, need)
         if saved is None:
             if root.winfo_height() < need:
-                root.geometry(f"{root.winfo_width()}x{need}")
+                root.geometry(f"{max(root.winfo_width(), least)}x{need}")
             return
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight() - px(90)  # title bar and taskbar
         m = re.match(r"(\d+)x(\d+)\+(-?\d+)\+(-?\d+)$", saved)
         w, h = (int(m[1]), int(m[2])) if m else px(1200, 680)
-        w, h = min(max(w, px(980)), max(sw - px(16), px(980))), min(max(h, need), max(sh, need))
+        w, h = min(max(w, least), max(sw - px(16), least)), min(max(h, need), max(sh, need))
         place = f"+{min(max(int(m[3]), 0), max(0, sw - w))}+{min(max(int(m[4]), 0), max(0, sh - h))}" if m else ""
         root.geometry(f"{w}x{h}{place}")
 
