@@ -4,8 +4,6 @@
 
 <h1 align="center">Ratings Transporter</h1>
 
-<p align="center"><a href="#ελληνικά">Ελληνικά</a></p>
-
 <p align="center">
   <img src="assets/screenshot-en.png" alt="Ratings Transporter screenshot">
 </p>
