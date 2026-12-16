@@ -891,7 +891,8 @@ class App:
         current = self.plans.get(tab)
         empty = True
         if tab in ("load", "undo"):
-            self.box_plan.tkraise()
+            self.box_tracks.grid_remove()  # not just covered, or it is drawn too
+            self.box_plan.grid()
             if current:
                 self.bar.grid()
                 self._fill_plan(current)
@@ -900,7 +901,8 @@ class App:
                 self.bar.grid_remove()
                 self.ptree.delete(*self.ptree.get_children())
         else:
-            self.box_tracks.tkraise()
+            self.box_plan.grid_remove()
+            self.box_tracks.grid()
             self.bar.grid_remove()
             p = self.pick["extract"]
             self.ttree.delete(*self.ttree.get_children())

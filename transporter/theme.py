@@ -115,33 +115,33 @@ def _indicator(root, key, size, behind, kind, on, p, disabled=False):
 
 
 def _rounded(root, key, size, radius, fill, border, behind, top_only=False, open_bottom=False, bw=1.0):
-    """A small rounded box image; ttk stretches its middle to fit the widget."""
+    """A rounded box image. ttk fills a widget by repeating the image's middle, and every repeat costs
+    time on Windows, so the middle is made about as large as a button. Give ttk `size` as the
+    element's smallest size, not the size of the image."""
     if key in _IMAGES:
         return _IMAGES[key]
-    w = h = size
-    img = tk.PhotoImage(master=root, width=w, height=h)
+    wide, tall = px(150, 30)
+    img = tk.PhotoImage(master=root, width=size + wide, height=size + tall)
     fill, border, behind = _hex(fill), _hex(border), _hex(behind)
     extra = radius + 2 if open_bottom else 0
-    cx, cy = (w - 1) / 2, (h - 1 + extra) / 2
-    hw, hh = w / 2 - 0.5, (h + extra) / 2 - 0.5
-    for y in range(h):
+    c, cy = (size - 1) / 2, (size - 1 + extra) / 2
+    hw, hh = size / 2 - 0.5, (size + extra) / 2 - 0.5
+    mid, top = size // 2, 0
+    for y in range(size):
         row = []
-        transparent = []
-        for x in range(w):
+        for x in range(size):
             r = radius if (not top_only or y < cy) else 0.0
-            qx = abs(x - cx) - (hw - r)
+            qx = abs(x - c) - (hw - r)
             qy = abs(y - cy) - (hh - r)
             d = (max(qx, 0) ** 2 + max(qy, 0) ** 2) ** 0.5 + min(max(qx, qy), 0) - r
             cover = max(0.0, min(1.0, 0.5 - d))
-            if cover <= 0:
-                row.append(behind)
-                transparent.append(x)
-                continue
             edge = max(0.0, min(1.0, 0.5 - (abs(d + bw / 2) - bw / 2)))
-            row.append(_mix(behind, _mix(fill, border, edge), cover))
-        img.put("{" + " ".join("#%02x%02x%02x" % c for c in row) + "}", to=(0, y))
-        for x in transparent:
-            img.transparency_set(x, y, True)
+            # The corners have the color behind the widget: see-through ones are slow to draw.
+            row.append("#%02x%02x%02x" % _mix(behind, _mix(fill, border, edge), cover))
+        row[mid:mid] = [row[mid]] * wide
+        end = top + 1 + (tall if y == mid else 0)
+        img.put("{" + " ".join(row) + "}", to=(0, top, size + wide, end))
+        top = end
     _IMAGES[key] = img
     return img
 
@@ -166,10 +166,10 @@ def _button_elements(root, style, name, p, scale):
                 ("pressed", img(press, border, "pressed")),
                 ("active", img(hover, border, "active")),
                 ("focus", img(fill, border if place.startswith("accent") else p["accent"], "focus")),
-                border=r + 2, padding=px(2), sticky="nsew")
+                border=r + 2, padding=px(2), sticky="nsew", width=size, height=size)
         style.layout(style_name, [(element, {"sticky": "nswe", "children": [
             ("Button.padding", {"sticky": "nswe", "children": [("Button.label", {"sticky": "nswe"})]})]})])
-        # Corners are transparent and show the widget background: match what is behind.
+        # Around the picture the widget background shows: match what is behind.
         style.configure(style_name, background=behind)
         style.map(style_name, background=[("disabled", behind), ("pressed", behind), ("active", behind)])
 
@@ -185,7 +185,7 @@ def _tab_elements(root, style, name, p, scale):
             element, "image", img(p["tab"], p["border"], "normal"),
             ("selected", img(p["surface"], p["border_strong"], "selected")),
             ("active", img(p["button_hover"], p["border"], "active")),
-            border=(r + 2, r + 2, r + 2, 2), padding=0, sticky="nsew")
+            border=(r + 2, r + 2, r + 2, 2), padding=0, sticky="nsew", width=size, height=size)
     style.layout("TNotebook.Tab", [(element, {"sticky": "nswe", "children": [
         ("Notebook.padding", {"side": "top", "sticky": "nswe", "children": [
             ("Notebook.label", {"side": "top", "sticky": ""})]})]})])
