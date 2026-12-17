@@ -68,6 +68,8 @@ class Picker:
     tree: ttk.Treeview | None = None
     button: ttk.Button | None = None
     nodes: dict[str, Folder] = field(default_factory=dict)
+    opened: set = field(default_factory=set)  # expanded folders, kept when the list is rebuilt
+    view: float = 0.0
 
 
 class App:
@@ -562,7 +564,7 @@ class App:
         for key, p in self.pick.items():
             if p.server_id == sid:
                 p.tracks = p.folder = None
-                self._fill_folders(key)
+                self._fill_folders(key, keep=False)
         for key in [k for k, v in self.plans.items() if v.server.id == sid]:
             del self.plans[key]
         self._show_results()
@@ -575,7 +577,7 @@ class App:
         if sid == p.server_id and p.tracks is not None:
             return
         p.server_id, p.tracks, p.folder = sid, None, None
-        self._fill_folders(key)
+        self._fill_folders(key, keep=False)
         if key == "load":
             self.plans.pop("load", None)
             self._options()
@@ -598,8 +600,14 @@ class App:
 
         self._run(lambda stop: self._read_tracks(server, stop), done)
 
-    def _fill_folders(self, key):
+    def _fill_folders(self, key, keep=True):
+        """Rebuilds the folder list. Everything starts collapsed; with keep, what was open stays open."""
         p = self.pick[key]
+        if not keep:
+            p.opened, p.view = set(), 0.0
+        elif p.nodes:
+            p.opened = {f for iid, f in p.nodes.items() if p.tree.item(iid, "open")}
+            p.view = p.tree.yview()[0]
         p.tree.delete(*p.tree.get_children())
         p.nodes.clear()
         total, rated = Counter(), Counter()
@@ -610,13 +618,14 @@ class App:
                 rated.update(above)
         ids = {(): ""}
         for folder in sorted(total, key=lambda f: [x.casefold() for x in f]):
-            iid = p.tree.insert(ids[folder[:-1]], "end", text=folder[-1], open=len(folder) == 1 and len(total) < 5000,
+            iid = p.tree.insert(ids[folder[:-1]], "end", text=folder[-1], open=folder in p.opened,
                                 values=(total[folder], rated[folder] or ""))
             ids[folder] = iid
             p.nodes[iid] = folder
+        p.tree.yview_moveto(p.view)
         if p.folder in ids:
             p.tree.selection_set(ids[p.folder])
-            p.tree.see(ids[p.folder])
+            p.tree.see(ids[p.folder])  # opens the folders above it, if they are closed
         self._show_selected()
 
     def _folder_chosen(self, key):

@@ -201,3 +201,28 @@ def test_short_window(window):
         assert app.b_preview.winfo_rooty() + app.b_preview.winfo_height() < app.b_apply.winfo_rooty()
         assert (app.canvas.winfo_width() == app.canvas.master.winfo_width()) != scrolls
         assert tree.master.winfo_width() == app.canvas.winfo_width()
+
+
+def test_folders_start_closed_and_stay_as_left(window, monkeypatch, tmp_path):
+    nf = FakeNavidrome([song(f"{g}/{a}/{i}.mp3") for g in "ABC" for a in "xyz" for i in range(3)])
+    w = window([Server("navidrome", "N", [nf.url], "ted", "pw"), Server("navidrome", "M", [nf.url], "ted", "pw")])
+    app, p = w.app, w.app.pick["extract"]
+    w.choose("extract", 0, None)
+    tree = p.tree
+
+    def opened():
+        return {f for iid, f in p.nodes.items() if tree.item(iid, "open")}
+
+    assert opened() == set()
+    iid = {f: i for i, f in p.nodes.items()}
+    for f in (("Music Library",), ("Music Library", "B")):
+        tree.item(iid[f], open=True)
+    tree.selection_set(iid[("Music Library", "B", "y")])
+    w.wait()
+    monkeypatch.setattr(gui.filedialog, "asksaveasfilename", lambda **k: str(tmp_path / "y.json"))
+    app._extract()
+    w.wait()
+    assert opened() == {("Music Library",), ("Music Library", "B")}
+    assert p.folder == ("Music Library", "B", "y")
+    w.choose("extract", 1, None)  # another server starts closed again
+    assert opened() == set()
